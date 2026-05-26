@@ -135,11 +135,6 @@ namespace {
 
 void webpageServerBegin(const char *wifiSsid, const char *wifiPassword) {
     WiFi.mode(WIFI_STA);
-    IPAddress localIP(192, 168, 7, 13);
-    IPAddress gateway(192, 168, 7, 1);
-    IPAddress subnet(255, 255, 255, 0);
-    IPAddress dns1(192, 168, 7, 1);
-    WiFi.config(localIP, gateway, subnet, dns1);
     WiFi.begin(wifiSsid, wifiPassword);
 
     Serial.print("Connecting to Wi-Fi: ");

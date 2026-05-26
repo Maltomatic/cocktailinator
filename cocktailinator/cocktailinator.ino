@@ -75,6 +75,22 @@ uint64_t stir_time = 0;
 bool active[8];
 float current_recipe[8];
 char currentDrinkName[96] = "";
+int purge_index = -1;
+uint64_t purge_until = 0;
+
+int map_pin(int idx) {
+    switch (idx) {
+        case 0: return P1;
+        case 1: return P2;
+        case 2: return P3;
+        case 3: return P4;
+        case 4: return P5;
+        case 5: return P6;
+        case 6: return P7;
+        case 7: return P8;
+        default: return -1;
+    }
+}
 
 const char* stateName(State currentState) {
     switch (currentState) {
@@ -91,7 +107,7 @@ void pour(int idx, float amount) {
 
     amount += EXCESS;
 
-    digitalWrite(P1 + idx, HIGH);
+    digitalWrite(map_pin(idx), HIGH);
     uint32_t now = millis();
     uint32_t pour_time = uint32_t(amount * UNIT_TIME_MS); // 3 sec per unit liquid
     mix_times[idx] = now + pour_time;
@@ -109,7 +125,26 @@ void stir() {
 bool finish_action() {
     uint32_t now = millis();
     bool done = true;
-    if (state == MIXING) {
+    if (state == PURGE) {
+        if (purge_index < 0) {
+            return true;
+        }
+
+        if (now >= purge_until) {
+            digitalWrite(map_pin(purge_index), LOW);
+            purge_index++;
+            if (purge_index < CHEF_INGREDIENT_COUNT) {
+                digitalWrite(map_pin(purge_index), HIGH);
+                purge_until = now + 5000;
+                done = false;
+            } else {
+                purge_index = -1;
+                done = true;
+            }
+        } else {
+            done = false;
+        }
+    } else if (state == MIXING) {
         // Serial.printf("Checking stir: now=%lu, stir_time=%lu\n", now, stir_time);
         if (now > stir_time) {
             digitalWrite(MIX_PIN, LOW);
@@ -122,7 +157,7 @@ bool finish_action() {
                 done = false;
             } else {
                 if (active[i]) {
-                    digitalWrite(P1 + i, LOW);
+                    digitalWrite(map_pin(i), LOW);
                     mix_times[i] = now;
                     Serial.printf("Done pouring %s\n", IngredientMap[i].name);
                     active[i] = false;
@@ -134,22 +169,23 @@ bool finish_action() {
 }
 
 void purge() {
-    uint32_t now = millis();
-    for (int i = 0; i < CHEF_INGREDIENT_COUNT; i++) {
-        digitalWrite(P1 + i, HIGH);
-        mix_times[i] = now + 5000; // purge tubes 3 sec
-    }
+    purge_index = 0;
+    purge_until = millis() + 5000;
+    digitalWrite(map_pin(purge_index), HIGH);
     snprintf(currentDrinkName, sizeof(currentDrinkName), "PURGE");
     state = PURGE;
 }
 
 void forceStop() {
     for (int i = 0; i < CHEF_INGREDIENT_COUNT; i++) {
-        digitalWrite(P1 + i, LOW);
+        digitalWrite(map_pin(i), LOW);
         mix_times[i] = 0;
+        active[i] = false;
     }
     digitalWrite(MIX_PIN, LOW);
     stir_time = 0;
+    purge_index = -1;
+    purge_until = 0;
 #ifdef AERATE_PIN
     digitalWrite(AERATE_PIN, LOW);
 #endif
@@ -172,8 +208,8 @@ void mix(int recipe_idx) {
 
 bool initPins() {
     for (int i = 0; i < CHEF_INGREDIENT_COUNT; i++) {
-        pinMode(P1 + i, OUTPUT);
-        digitalWrite(P1 + i, LOW);
+        pinMode(map_pin(i), OUTPUT);
+        digitalWrite(map_pin(i), LOW);
     }
     pinMode(MIX_PIN, OUTPUT);
     digitalWrite(MIX_PIN, LOW);
@@ -186,8 +222,11 @@ bool initPins() {
 
 uint64_t last_LED_change = 0;
 void setup() {
+    uint32_t boot_time = millis();
     Serial.begin(115200);
-    while (!Serial);
+    while (!Serial){
+        if (millis() - boot_time > 3000) break;
+    }
 
     Serial.println("Cocktailinator starting up...");
 
