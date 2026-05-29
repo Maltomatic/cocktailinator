@@ -3,7 +3,7 @@
 #include <Arduino.h>
 #include <math.h>
 
-#define CHEF_INGREDIENT_COUNT 8
+#define CHEF_INGREDIENT_COUNT 6
 #define MaxTitleLength 64
 #define MaxRecipes 32
 

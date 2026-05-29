@@ -30,3 +30,21 @@ Embittered
 1.5 whiskey
 1.5 gin
 0.5 herb
+
+Whiskey
+1.0 whiskey
+
+Gin
+1.0 gin
+
+Rum
+1.0 rum
+
+Herb
+1.0 herb
+
+Lemon
+1.0 lemon
+
+Berry
+1.0 berry

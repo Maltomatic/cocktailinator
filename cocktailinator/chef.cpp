@@ -11,11 +11,9 @@ const IngredientType IngredientMap[] = {
     {"whiskey", 0},
     {"gin", 1},
     {"rum", 2},
-    {"tequila", 3},
+    {"herb", 3},
     {"lemon", 4},
     {"berry", 5},
-    {"herb", 6},
-    {"jaegermeister", 7},
 };
 
 Recipe recipes[MaxRecipes];

@@ -1,10 +1,8 @@
 
-// #define ESP32S3
-#define ESP32C3
-
 #include "esp_system.h"
 #include <Arduino.h>
 #include <math.h>
+#include "utils.h"
 
 #define EMPTY false
 #if EMPTY
@@ -25,7 +23,6 @@ void loop() {}
 
 #include "chef.h"
 #include "screen.h"
-#include "utils.h"
 #include "webpage_server.h"
 
 // #ifndef millis
@@ -36,39 +33,6 @@ void loop() {}
 
 const char *WIFI_SSID = "2728haste";
 const char *WIFI_PASSWORD = "internet";
-
-#ifdef ESP32S3
-#define P1 1
-#define P2 2
-#define P3 3
-#define P4 4
-#define P5 5
-#define P6 6
-#define P7 7
-#define P8 11
-#define MIX_PIN 12
-#define AERATE_PIN 13
-#else
-#define P1 0
-#define P2 1
-#define P3 2
-#define P4 3
-#define P5 4
-#define P6 7
-#define P7 8
-#define P8 9
-#define MIX_PIN 10
-// #define AERATE_PIN 9
-#endif
-
-#define EXCESS 0.1 // extra pour units for tube priming overhead
-
-#define UNIT_TIME_MS 5000
-
-typedef struct {
-    uint8_t pin;
-    const char *name;
-} pourPin;
 
 uint64_t mix_times[8];
 uint64_t stir_time = 0;
@@ -86,8 +50,6 @@ int map_pin(int idx) {
         case 3: return P4;
         case 4: return P5;
         case 5: return P6;
-        case 6: return P7;
-        case 7: return P8;
         default: return -1;
     }
 }
@@ -225,7 +187,7 @@ void setup() {
     uint32_t boot_time = millis();
     Serial.begin(115200);
     while (!Serial){
-        if (millis() - boot_time > 3000) break;
+        if (millis() - boot_time > 500) break;
     }
 
     Serial.println("Cocktailinator starting up...");
